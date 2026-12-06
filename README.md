@@ -228,6 +228,7 @@ Cascade → MCP servers → add a stdio server with the **Standard config** fiel
 | `ORCA_CLI_COMMAND` | no | Override `orca` binary (Linux headless often `orca-ide`) |
 | `ORCA_BRIDGE_DEFAULT_REPO` | no | Default `--repo` for `dispatch` |
 | `ORCA_BRIDGE_DEFAULT_AGENT` | no | Default agent (default `omp`) |
+| `ORCA_BRIDGE_TRUSTED_OWNER_READ` | no | Exact `1` exposes unredacted read-only inventory metadata for a trusted single-owner stdio deployment (default off) |
 | `ORCA_BRIDGE_SENDER_TERMINAL` / `ORCA_BRIDGE_FROM` | no | Pin orchestration sender handle |
 | `ORCA_BRIDGE_SENDER_TITLE` | no | Title for auto-created coordinator tabs |
 | `ORCA_BRIDGE_SENDER_SHARED` | no | `1` = single-tenant sender pin |
@@ -427,6 +428,7 @@ still fails closed (`handle_not_owned` on a foreign handle).
 | `ORCA_BRIDGE_TOOLSETS` | Comma list of enabled tiers: `status`, `dispatch`, `admin` (default = **all three**) |
 | `ORCA_BRIDGE_CLI_HARDENING` | Default **on** (exact-form allowlist). `0`/`false`/`off` = warn-only migration |
 | `ORCA_BRIDGE_CLI_ADMIN` | `1` = union `admin` into enabled toolsets (compat with CLI allowlist admin; ignored under `--read-only`) |
+| `ORCA_BRIDGE_TRUSTED_OWNER_READ` | **Default off.** Only exact `1` returns unredacted metadata for the documented read-only inventory forms (`status`, `worktree list/show`, `terminal list`, `repo list`, `bot list/chats`) in a trusted single-owner deployment. |
 | `ORCA_BRIDGE_DEBUG` | `0` mutes access log (stderr in `--stdio`, stdout in HTTP) |
 | `HINDSIGHT_URL` | HTTP only. Optional Hindsight proxy target (default `http://127.0.0.1:8888`) |
 | `PORT` / `--port` | HTTP only. Listen port (default `8787`) |

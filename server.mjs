@@ -152,6 +152,8 @@ import {
   getArgFlag,
 } from './lib/worker-orch-relay.mjs';
 import { looksLikeAgentTui } from './lib/agent-tui.mjs';
+import { extractTerminalHandle, extractWorktreeRef } from './lib/orca-result.mjs';
+import { shouldBypassOwnershipRedaction } from './lib/trusted-owner-read.mjs';
 import { summarizeMessages, nextStepForAwait, REJECTED_WORKER_DONE } from './lib/await-summary.mjs';
 import {
   planAwaitBindAndAck,
@@ -1272,11 +1274,7 @@ async function resolveSenderTerminal({ force = false } = {}) {
     );
   }
   const cr = created.envelope?.result || {};
-  const handle =
-    pick(cr, 'handle') ||
-    pick(cr.terminal, 'handle') ||
-    pick(cr, 'agentTerminalHandle') ||
-    '';
+  const handle = extractTerminalHandle(cr);
   if (!handle) {
     throw new Error('no_sender_terminal: terminal create returned no handle');
   }
@@ -1704,11 +1702,7 @@ async function dispatchWorker(args = {}) {
         };
       }
       const tr = termRes.envelope?.result || {};
-      handle =
-        pick(tr, 'handle') ||
-        pick(tr.terminal, 'handle') ||
-        pick(tr, 'agentTerminalHandle') ||
-        '';
+      handle = extractTerminalHandle(tr);
     } else {
       if (!repo) {
         return {
@@ -1734,8 +1728,7 @@ async function dispatchWorker(args = {}) {
         };
       }
       const wr = wtRes.envelope?.result || {};
-      worktreePath = pick(wr, 'path') || pick(wr.worktree, 'path') || null;
-      worktreeId = pick(wr, 'id') || null;
+      ({ path: worktreePath, id: worktreeId } = extractWorktreeRef(wr));
       const wtSel = worktreePath
         ? (String(worktreePath).startsWith('path:') ? String(worktreePath) : `path:${worktreePath}`)
         : (worktreeId ? String(worktreeId) : null);
@@ -1799,11 +1792,7 @@ async function dispatchWorker(args = {}) {
         };
       }
       const tr = termRes.envelope?.result || {};
-      handle =
-        pick(tr, 'handle') ||
-        pick(tr.terminal, 'handle') ||
-        pick(tr, 'agentTerminalHandle') ||
-        '';
+      handle = extractTerminalHandle(tr);
     }
   } else if (worktree === 'current') {
     if (!repo) {
@@ -1842,11 +1831,7 @@ async function dispatchWorker(args = {}) {
       };
     }
     const tr = termRes.envelope?.result || {};
-    handle =
-      pick(tr, 'handle') ||
-      pick(tr.terminal, 'handle') ||
-      pick(tr, 'agentTerminalHandle') ||
-      '';
+    handle = extractTerminalHandle(tr);
   } else {
     if (!repo) {
       return {
@@ -1882,13 +1867,8 @@ async function dispatchWorker(args = {}) {
       };
     }
     const wr = wtRes.envelope?.result || {};
-    handle =
-      pick(wr, 'agentTerminalHandle') ||
-      pick(wr.startupTerminal, 'handle') ||
-      pick(wr, 'handle') ||
-      '';
-    worktreePath = pick(wr, 'path') || pick(wr.worktree, 'path') || null;
-    worktreeId = pick(wr, 'id') || null;
+    handle = extractTerminalHandle(wr);
+    ({ path: worktreePath, id: worktreeId } = extractWorktreeRef(wr));
   }
 
     if (!handle) {
@@ -2947,7 +2927,10 @@ async function callToolUnlocked(op, a) {
     const described = describeRun(run, true);
     // NAS-248: redact foreign scrollback by RESPONSE SHAPE, not argv spelling.
     // Internal runJson (resolveSenderTerminal) is unredacted on purpose.
-    applyCliOwnershipRedaction(described, a.args);
+    // Trusted single-owner deployments may opt in for inventory-only forms.
+    if (!shouldBypassOwnershipRedaction(policyResult)) {
+      applyCliOwnershipRedaction(described, a.args);
+    }
     // NAS-239 dual-route: non-question reply → also send to dispatch:<id>.
     if (
       a.args[0] === 'orchestration' &&
