@@ -152,7 +152,11 @@ import {
   getArgFlag,
 } from './lib/worker-orch-relay.mjs';
 import { looksLikeAgentTui } from './lib/agent-tui.mjs';
-import { extractTerminalHandle, extractWorktreeRef } from './lib/orca-result.mjs';
+import {
+  buildAgentWorktreeCreateArgv,
+  extractTerminalHandle,
+  extractWorktreeRef,
+} from './lib/orca-result.mjs';
 import { shouldBypassOwnershipRedaction } from './lib/trusted-owner-read.mjs';
 import { summarizeMessages, nextStepForAwait, REJECTED_WORKER_DONE } from './lib/await-summary.mjs';
 import {
@@ -1843,16 +1847,14 @@ async function dispatchWorker(args = {}) {
         steps,
       };
     }
-    const wtArgv = [
-      'worktree', 'create',
-      '--name', name || autoName('ha'),
-      '--agent', agent,
-      '--repo', repo.includes(':') ? repo : (repo.startsWith('/') ? `path:${repo}` : repo),
-      '--json',
-    ];
-    if (worktree === 'new-top-level') wtArgv.push('--no-parent');
-    if (setup) wtArgv.push('--setup', setup);
-    if (baseBranch) wtArgv.push('--base-branch', baseBranch);
+    const wtArgv = buildAgentWorktreeCreateArgv({
+      name: name || autoName('ha'),
+      agent,
+      repo: repo.includes(':') ? repo : (repo.startsWith('/') ? `path:${repo}` : repo),
+      worktree,
+      setup,
+      baseBranch,
+    });
 
     const wtRes = await runJson(wtArgv, { timeoutMs: WORKER_START_TIMEOUT_MS });
     steps.push({ step: 'worktree-create', ...wtRes });
